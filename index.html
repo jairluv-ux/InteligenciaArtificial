@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Análisis de Riesgos del Agua Potable (Final)</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f4f9;
+        }
+        .container {
+            max-width: 700px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: #1a73e8;
+            border-bottom: 2px solid #1a73e8;
+            padding-bottom: 10px;
+        }
+        p.intro {
+            margin-bottom: 25px;
+        }
+        label {
+            display: block;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+        /* Aplica a type="text" y al select */
+        input[type="text"], select {
+            width: calc(100% - 22px);
+            padding: 10px;
+            margin-top: 5px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 15px 20px;
+            margin-top: 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+
+        /* ESTILOS CLAVE PARA EL RESULTADO GRANDE */
+        #results {
+            margin-top: 30px;
+            padding: 20px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            background-color: #ffffff;
+            /* Alto máximo para que aparezca scroll si hay muchos riesgos */
+            max-height: 500px; 
+            overflow-y: auto;
+        }
+        #results h2 {
+            margin-top: 0;
+            padding-bottom: 10px;
+            border-bottom: 2px solid;
+        }
+        .risk-item {
+            margin-bottom: 20px;
+            padding: 15px;
+            border-left: 5px solid #ff9900;
+            background-color: #fff8e1;
+        }
+        .risk-item strong {
+            display: block;
+            margin-bottom: 5px;
+        }
+        .risk-status-fail h2 {
+            color: #cc0000;
+            border-bottom-color: #cc0000;
+        }
+        .risk-status-ok h2 {
+            color: #008000;
+            border-bottom-color: #008000;
+        }
+        .no-risk {
+            color: #008000;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🔍 Análisis de Calidad del Agua Potable</h1>
+        <p class="intro">Por favor, ingresa los valores medidos para cada variable. Usa el **punto** o la **coma** como separador decimal. Los valores deben ser **iguales o mayores a cero**.</p>
+
+        <form id="waterAnalysisForm">
+            <label for="ecoli">1. Escherichia coli (UFC/100 mL): Rango Aceptable: 0</label>
+            <input type="text" id="ecoli" value="0" required>
+
+            <label for="coliformes">2. Coliformes Fecales/Totales (UFC/100 mL): Rango Aceptable: 0</label>
+            <input type="text" id="coliformes" value="0" required>
+
+            <label for="ph">3. pH (Unidades de PH): Rango Aceptable: 6.5 a 9.5</label>
+            <input type="text" id="ph" value="7.0" required>
+
+            <label for="turbidez">4. Turbidez (UNT): Rango Aceptable: &le; 5.0</label>
+            <input type="text" id="turbidez" value="1.0" required>
+
+            <label for="nitratos">5. Nitratos (N-NO₃) (mg/L): Rango Aceptable: &le; 50</label>
+            <input type="text" id="nitratos" value="10" required>
+
+            <label for="cloro">6. Cloro Residual Libre (mg/L): Rango Aceptable: 0.2 a 1.0</label>
+            <input type="text" id="cloro" value="0.5" required>
+
+            <label for="arsenico">7. Arsénico (Metal Pesado) (mg/L): Rango Aceptable: &le; 0.01</label>
+            <input type="text" id="arsenico" value="0.005" required>
+
+            <label for="plomo">8. Plomo (Metal Pesado) (mg/L): Rango Aceptable: &le; 0.01</label>
+            <input type="text" id="plomo" value="0.005" required>
+
+            <label for="sdt">9. Sólidos Disueltos Totales (SDT) (mg/L): Rango Aceptable: &le; 1000</label>
+            <input type="text" id="sdt" value="250" required>
+
+            <label for="sabor">10. Olor y Sabor: Evaluación de la Percepción Humana</label>
+            <select id="sabor" required>
+                <option value="0">0 = Aceptable / Inofensivo (Ideal)</option>
+                <option value="1">1 = Anormal (Olor o Sabor)</option>
+            </select>
+
+            <button type="submit">Analizar Riesgos</button>
+        </form>
+
+        <div id="results">
+            <h2>Resultados del Análisis</h2>
+            <p>Ingresa los valores y haz clic en "Analizar Riesgos" para evaluar la potabilidad del agua.</p>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('waterAnalysisForm').addEventListener('submit', function(event) {
+            event.preventDefault();
+            analyzeWater(); 
+        });
+
+        function cleanAndParse(value) {
+            const cleanedValue = value.replace(',', '.');
+            const parsedValue = parseFloat(cleanedValue);
+            return isNaN(parsedValue) ? 0 : parsedValue; 
+        }
+
+        function analyzeWater() {
+            const values = {
+                ecoli: cleanAndParse(document.getElementById('ecoli').value),
+                coliformes: cleanAndParse(document.getElementById('coliformes').value),
+                ph: cleanAndParse(document.getElementById('ph').value),
+                turbidez: cleanAndParse(document.getElementById('turbidez').value),
+                nitratos: cleanAndParse(document.getElementById('nitratos').value),
+                cloro: cleanAndParse(document.getElementById('cloro').value),
+                arsenico: cleanAndParse(document.getElementById('arsenico').value),
+                plomo: cleanAndParse(document.getElementById('plomo').value),
+                sdt: cleanAndParse(document.getElementById('sdt').value),
+                sabor: parseInt(document.getElementById('sabor').value) 
+            };
+
+            const risks = [];
+            
+            // Validación de No Negativos
+            for (const key in values) {
+                if (key !== 'sabor' && values[key] < 0) {
+                    alert("⚠️ Error de Validación:\n\nEl valor ingresado para " + key.toUpperCase() + " no puede ser negativo. Por favor, corrige el valor y vuelve a intentar.");
+                    return; 
+                }
+            }
+
+            // --- Reglas de Análisis --- (Se mantiene la lógica)
+            
+            if (values.ecoli > 0) {
+                risks.push({factor: 'E. coli', valor: values.ecoli + ' UFC/100 mL', riesgo: 'Causa infecciones gastrointestinales graves y septicemia.', porque: 'Rango aceptable: 0. Su presencia indica contaminación fecal.'});
+            }
+            if (values.coliformes > 0) {
+                risks.push({factor: 'Coliformes Fecales/Totales', valor: values.coliformes + ' UFC/100 mL', riesgo: 'Indica posible presencia de otros patógenos (virus, parásitos).', porque: 'Rango aceptable: 0. Mide la efectividad de la desinfección.'});
+            }
+            if (values.ph < 6.5 || values.ph > 9.5) {
+                risks.push({factor: 'pH', valor: values.ph + ' PH', riesgo: 'Puede causar irritación en ojos, piel y mucosas.', porque: 'Rango aceptable: 6.5 a 9.5. Valores extremos son irritantes.'});
+            }
+            if (values.turbidez > 5.0) {
+                risks.push({factor: 'Turbidez', valor: values.turbidez + ' UNT', riesgo: 'Aumenta el riesgo de Infección.', porque: 'Rango aceptable: ≤ 5.0 UNT. La turbidez protege a los microorganismos del cloro.'});
+            }
+            if (values.nitratos > 50.0) {
+                risks.push({factor: 'Nitratos (N-NO₃)', valor: values.nitratos + ' mg/L', riesgo: 'Causa metahemoglobinemia ("sindrome del bebé azul") en lactantes.', porque: 'Rango aceptable: ≤ 50 mg/L. Afecta el transporte de oxígeno en la sangre.'});
+            }
+            if (values.cloro < 0.2) {
+                risks.push({factor: 'Cloro Residual Libre (Bajo)', valor: values.cloro + ' mg/L', riesgo: 'Conlleva riesgo de Infecciones.', porque: 'Rango aceptable: 0.2 a 1.0 mg/L. La ausencia (<0.2 mg/L) no asegura protección.'});
+            }
+            if (values.cloro > 1.0) {
+                 risks.push({factor: 'Cloro Residual Libre (Exceso)', valor: values.cloro + ' mg/L', riesgo: 'Causa irritación.', porque: 'Rango aceptable: 0.2 a 1.0 mg/L. El exceso (>1.0 mg/L) es irritante.'});
+            }
+            if (values.arsenico > 0.01) {
+                risks.push({factor: 'Arsénico', valor: values.arsenico + ' mg/L', riesgo: 'Es un carcinógeno conocido que causa cáncer y daños neurológicos.', porque: 'Rango aceptable: ≤ 0.01 mg/L. Es un metal altamente tóxico.'});
+            }
+            if (values.plomo > 0.01) {
+                risks.push({factor: 'Plomo', valor: values.plomo + ' mg/L', riesgo: 'Causa daño neurológico permanente (en niños) y problemas de riñón.', porque: 'Rango aceptable: ≤ 0.01 mg/L. Proviene de la corrosión de tuberías.'});
+            }
+            if (values.sdt > 1000) {
+                risks.push({factor: 'Sólidos Disueltos Totales (SDT)', valor: values.sdt + ' mg/L', riesgo: 'Puede tener un efecto laxante temporal y deshidratante.', porque: 'Rango aceptable: ≤ 1000 mg/L. Altas concentraciones afectan el sabor.'});
+            }
+            if (values.sabor === 1) {
+                risks.push({factor: 'Olor y Sabor', valor: 'Anormal', riesgo: 'Indica la posible presencia de contaminantes químicos tóxicos o algas.', porque: 'El agua debe ser inodora e insípida. Es un indicador de contaminantes.'});
+            }
+            
+            // Muestra los resultados en el contenedor #results
+            displayResults(risks);
+        }
+
+        function displayResults(risks) {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = ''; // Limpia resultados anteriores
+
+            if (risks.length === 0) {
+                resultsDiv.className = 'risk-status-ok';
+                resultsDiv.innerHTML = `
+                    <h2>✅ ¡ANÁLISIS SATISFACTORIO!</h2>
+                    <p class="no-risk">
+                        Los valores ingresados para las 10 variables de calidad del agua se encuentran dentro de los rangos ideales (potables) para el consumo humano.
+                        El agua **no presenta riesgos directos a la salud** por estos factores.
+                    </p>
+                `;
+            } else {
+                resultsDiv.className = 'risk-status-fail';
+                resultsDiv.innerHTML = `
+                    <h2>⚠️ RIESGOS A LA SALUD IDENTIFICADOS (${risks.length} Factores)</h2>
+                    <p>
+                        El consumo de esta agua puede presentar **riesgos a la salud** debido a los siguientes factores que están fuera del rango aceptable:
+                    </p>
+                `;
+                risks.forEach((risk, index) => {
+                    resultsDiv.innerHTML += `
+                        <div class="risk-item">
+                            <strong>Factor: ${index + 1}. ${risk.factor}</strong> (Valor Medido: ${risk.valor})<br>
+                            <strong>Riesgo a la Salud:</strong> ${risk.riesgo}<br>
+                            <strong>Motivo:</strong> ${risk.porque}
+                        </div>
+                    `;
+                });
+            }
+        }
+    </script>
+</body>
+</html>
